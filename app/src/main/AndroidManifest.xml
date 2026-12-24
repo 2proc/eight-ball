@@ -14,8 +14,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EightBall">
 
+        <!-- Compose handles configuration changes in place, which keeps the GL surface and the
+             die's state alive across rotation and dark mode. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

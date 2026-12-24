@@ -7,9 +7,9 @@ data class FaceText(val lines: List<String>, val fontSize: Float, val lineHeight
 
 /**
  * Fits [text] into an upward-pointing equilateral triangle with sides [side] whose top vertex
- * sits at y = 0, using the largest font size that fits. Lines are centred on the triangle's
- * centroid and wrapped to the width available at each line's top edge, which is where the
- * triangle is narrowest. [measure] returns the advance width of a string at a font size.
+ * sits at y = 0, using the largest font size that fits. Lines are centred a little below the
+ * triangle's centroid, where it is wider, and wrapped to the width available at each line's top
+ * edge, which is where the triangle is narrowest. [measure] returns the advance width of a string at a font size.
  * Long single words that cannot fit even alone are what drive the font size down.
  */
 fun layoutFaceText(
@@ -18,18 +18,18 @@ fun layoutFaceText(
     measure: (String, Float) -> Float,
     maxFontSize: Float = side * 0.2f,
     minFontSize: Float = side * 0.05f,
-    padding: Float = side * 0.06f,
+    padding: Float = side * 0.05f,
 ): FaceText {
     val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     val height = side * sqrt(3f) / 2
-    val centroidY = height * 2 / 3
-    if (words.isEmpty()) return FaceText(emptyList(), maxFontSize, maxFontSize, centroidY)
+    val centreY = height * 0.7f
+    if (words.isEmpty()) return FaceText(emptyList(), maxFontSize, maxFontSize, centreY)
 
     var size = maxFontSize
     while (true) {
         val lineHeight = size * LINE_SPACING
         for (lineCount in 1..MAX_LINES) {
-            val top = centroidY - lineCount * lineHeight / 2 + size * 0.08f
+            val top = centreY - lineCount * lineHeight / 2 + size * 0.08f
             // Width available at the top of each line, inset from the two slanted sides.
             val widths = List(lineCount) { i ->
                 val y = top + i * lineHeight
@@ -41,7 +41,7 @@ fun layoutFaceText(
         }
         if (size <= minFontSize) {
             // Give up and let it overflow; the editor caps answer length, so this needs an absurd word.
-            return FaceText(listOf(text.trim()), minFontSize, minFontSize * LINE_SPACING, centroidY - minFontSize / 2)
+            return FaceText(listOf(text.trim()), minFontSize, minFontSize * LINE_SPACING, centreY - minFontSize / 2)
         }
         size = maxOf(minFontSize, size * 0.92f)
     }

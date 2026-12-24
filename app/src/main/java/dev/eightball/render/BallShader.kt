@@ -199,7 +199,7 @@ internal object BallShader {
                 vec2 q = vec2(-P.x, P.y) / DECAL_R;
                 if (P.z < 0.0 && dot(q, q) < 1.0) {
                     vec4 decal = texture(uDecal, q * vec2(0.5, -0.5) + 0.5);
-                    albedo = mix(albedo, toLinear(decal.rgb) * 0.8, decal.a);
+                    albedo = mix(albedo, toLinear(decal.rgb) * 1.15, decal.a);
                 }
                 plasticColor = plastic(uBallRot * P, rdCam, albedo, gloss);
             }
@@ -243,7 +243,7 @@ internal object BallShader {
             vec2 centre = 0.5 * uResolution + uBallCenter.xy / -uBallCenter.z * uFocal;
             float radiusPx = uFocal / -uBallCenter.z;
             float fromCentre = length(frag - centre) / radiusPx;
-            bg += uGlow * 0.18 * exp(-fromCentre * fromCentre * 0.45);
+            bg += uGlow * 0.24 * exp(-fromCentre * fromCentre * 0.45);
             // Soft shadow, a little below the ball.
             float fromShadow = length(frag - centre + vec2(0.0, radiusPx * 0.12)) / radiusPx;
             bg *= 1.0 - 0.22 * (1.0 - smoothstep(0.8, 1.5, fromShadow));

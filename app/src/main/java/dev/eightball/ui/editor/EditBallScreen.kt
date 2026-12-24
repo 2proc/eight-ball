@@ -1,5 +1,6 @@
 package dev.eightball.ui.editor
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -59,6 +61,24 @@ import dev.eightball.ui.components.BallPreview
 fun EditBallScreen(onBack: () -> Unit, onSaved: () -> Unit) {
     val vm = appViewModel { container, savedState -> EditBallViewModel(container, savedState) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val leave = { if (vm.hasChanges) confirmDiscard = true else onBack() }
+    BackHandler(enabled = vm.hasChanges) { confirmDiscard = true }
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Discard changes?") },
+            text = { Text(if (vm.isNew) "This ball won't be saved." else "Your edits to this ball won't be saved.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDiscard = false
+                    onBack()
+                }) { Text("Discard") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } },
+        )
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -66,8 +86,8 @@ fun EditBallScreen(onBack: () -> Unit, onSaved: () -> Unit) {
             TopAppBar(
                 title = { Text(if (vm.isNew) "New ball" else "Edit ball") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Discard changes")
+                    IconButton(onClick = leave) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Close")
                     }
                 },
                 actions = {

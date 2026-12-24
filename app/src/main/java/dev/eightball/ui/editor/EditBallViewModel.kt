@@ -39,9 +39,19 @@ class EditBallViewModel(private val container: AppContainer, savedState: SavedSt
 
     val canSave: Boolean get() = loaded && answers.any { it.isNotBlank() }
 
+    private var initial: Snapshot? = null
+
+    /** Whether leaving would lose edits. */
+    val hasChanges: Boolean get() = loaded && initial != snapshot()
+
+    private data class Snapshot(val name: String, val prism: Int, val liquid: Int, val answers: List<String>)
+
+    private fun snapshot() = Snapshot(name.trim(), prismColor, liquidColor, answers.map { it.trim() }.filter { it.isNotEmpty() })
+
     init {
         if (isNew) {
             answers += listOf("", "")
+            initial = snapshot()
         } else {
             viewModelScope.launch {
                 container.balls.get(ballId)?.let { ball ->
@@ -51,6 +61,7 @@ class EditBallViewModel(private val container: AppContainer, savedState: SavedSt
                     liquidColor = ball.liquidColor
                     answers += ball.answers
                 }
+                initial = snapshot()
                 loaded = true
             }
         }

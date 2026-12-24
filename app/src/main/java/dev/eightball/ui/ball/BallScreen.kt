@@ -1,9 +1,9 @@
 package dev.eightball.ui.ball
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,62 +57,62 @@ fun BallScreen(onOpenBalls: () -> Unit, onEditBall: (Long) -> Unit, onNewBall: (
     // The hint stays until the first shake of the session.
     var shaken by rememberSaveable { mutableStateOf(false) }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
-    ) {
-        val current = ball ?: return@Box
-        BallSurface(
-            ball = current,
-            answer = answer,
-            onAnswer = { new ->
-                if (new == null && answer != null) shaken = true
-                answer = new
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
+    // A Surface so overlaid icons and text pick up the theme's content color.
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
+            val current = ball ?: return@Box
+            BallSurface(
+                ball = current,
+                answer = answer,
+                onAnswer = { new ->
+                    if (new == null && answer != null) shaken = true
+                    answer = new
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
 
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f)) {
-                BallPicker(current = current, balls = balls, onSelect = vm::select, onNewBall = onNewBall)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    BallPicker(current = current, balls = balls, onSelect = vm::select, onNewBall = onNewBall)
+                }
+                IconButton(onClick = { onEditBall(current.id) }) {
+                    Icon(Icons.Outlined.Edit, contentDescription = "Edit ${current.name}")
+                }
+                IconButton(onClick = onOpenBalls) {
+                    Icon(Icons.Outlined.GridView, contentDescription = "All balls")
+                }
             }
-            IconButton(onClick = { onEditBall(current.id) }) {
-                Icon(Icons.Outlined.Edit, contentDescription = "Edit ${current.name}")
-            }
-            IconButton(onClick = onOpenBalls) {
-                Icon(Icons.Outlined.GridView, contentDescription = "All balls")
-            }
-        }
 
-        AnimatedVisibility(
-            visible = !shaken,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(start = 32.dp, end = 32.dp, bottom = 40.dp),
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Ask a question, then shake",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    "Or flick the ball, or double-tap it",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+            AnimatedVisibility(
+                // In landscape the ball fills the height and the hint would cover it.
+                visible = !shaken && LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 32.dp, end = 32.dp, bottom = 40.dp),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Ask a question, then shake",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        "Or flick the ball, or double-tap it",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

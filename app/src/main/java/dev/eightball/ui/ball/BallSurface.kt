@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -62,11 +63,14 @@ fun BallSurface(
 
     LifecycleResumeEffect(view) {
         view.onResume()
+        onPauseOrDispose { view.onPause() }
+    }
+
+    // The activity handles rotation itself, so restart the sensors to remap their axes.
+    val orientation = LocalConfiguration.current.orientation
+    LifecycleResumeEffect(sensors, orientation) {
         sensors.start(hostView.display?.rotation ?: Surface.ROTATION_0)
-        onPauseOrDispose {
-            sensors.stop()
-            view.onPause()
-        }
+        onPauseOrDispose { sensors.stop() }
     }
 
     AndroidView(

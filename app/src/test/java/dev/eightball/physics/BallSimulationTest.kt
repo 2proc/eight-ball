@@ -91,6 +91,18 @@ class BallSimulationTest {
         assertNotNull(settle(sim, MotionInput()))
     }
 
+    @Test
+    fun `repeated double-tap shakes give varied answers`() {
+        val sim = BallSimulation(seed = 21)
+        val faces = (1..20).map {
+            sim.shake()
+            sim.advance(0.05)
+            settle(sim, upright)
+        }
+        assertTrue("faces were $faces", faces.filterNotNull().distinct().size >= 8)
+        assertTrue("every shake should settle: $faces", faces.none { it == null })
+    }
+
     private fun shake(sim: BallSimulation, seconds: Double) {
         var t = 0.0
         while (t < seconds) {
