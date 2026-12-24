@@ -211,8 +211,10 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         liquidSpin = (liquidSpin - spinChange * dt) * exp(-dt / LIQUID_SPIN_UP)
 
         val handAcceleration = input.linearAcceleration.length
-        val stirring = max(handAcceleration - 2.0, 0.0) * 0.06 + spinChange.length * 0.002
-        turbulence = (turbulence * exp(-dt / TURBULENCE_DECAY) + stirring * dt).coerceAtMost(TURBULENCE_MAX)
+        val stirring = max(handAcceleration - 2.0, 0.0) * 0.12 + spinChange.length * 0.002
+        // A jolt sloshes the liquid straight away; sustained shaking builds on that.
+        val slosh = max(handAcceleration - 2.0, 0.0) * 0.04
+        turbulence = maxOf(turbulence * exp(-dt / TURBULENCE_DECAY) + stirring * dt, slosh).coerceAtMost(TURBULENCE_MAX)
 
         // Smoothly varying random stirring (Ornstein–Uhlenbeck).
         val keep = exp(-dt / NOISE_CORRELATION)
@@ -254,7 +256,9 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         val normal = dieRotation.rotate(face.normal)
         if (normal.z < 0.85) return Vec3.Zero
         val gap = WINDOW_Z - (diePosition.z + die.inradius * normal.z)
-        val weight = smoothstep(0.85, 0.95, normal.z) * (1 - smoothstep(0.05, 0.4, turbulence)) *
+        // Lets go the moment the phone moves, so a shake is never fighting it.
+        val weight = smoothstep(0.85, 0.95, normal.z) * (1 - smoothstep(0.02, 0.2, turbulence)) *
+            (1 - smoothstep(1.0, 3.0, input.linearAcceleration.length)) *
             (1 - smoothstep(0.05, 0.15, gap))
         if (weight <= 0) return Vec3.Zero
 
@@ -361,7 +365,7 @@ class BallSimulation(seed: Long = System.nanoTime()) {
     companion object {
         // Geometry, shared with the shader (see BallRenderer).
         const val DIE_RADIUS = 0.66
-        const val CHAMBER_RADIUS = 0.74
+        const val CHAMBER_RADIUS = 0.78
         const val WINDOW_Z = 0.54
         const val BACK_Z = -0.85
 
@@ -380,21 +384,21 @@ class BallSimulation(seed: Long = System.nanoTime()) {
 
         // Die in liquid.
         private const val BUOYANCY = 5.0
-        private const val SHAKE_GAIN = 1.4
+        private const val SHAKE_GAIN = 2.0
         private const val WINDOW_BIAS = 2.5
-        private const val LINEAR_DRAG = 9.0
-        private const val ANGULAR_DRAG = 3.0
+        private const val LINEAR_DRAG = 4.0
+        private const val ANGULAR_DRAG = 1.6
         private const val LIQUID_SPIN_UP = 0.8
         private const val MAX_SPIN_CHANGE = 400.0
-        private const val TURBULENCE_DECAY = 0.35
+        private const val TURBULENCE_DECAY = 0.25
         private const val TURBULENCE_MAX = 3.0
-        private const val TURBULENT_FORCE = 5.0
+        private const val TURBULENT_FORCE = 10.0
         private const val TURBULENT_TORQUE = 45.0
         private const val NOISE_CORRELATION = 0.08
         private const val READING_STIFFNESS = 60.0
         private const val READING_DAMPING = 12.0
         private const val SETTLING_STIFFNESS = 30.0
-        private const val RESTITUTION = 0.3
+        private const val RESTITUTION = 0.4
         private const val WALL_FRICTION = 0.3
         private const val WINDOW_FRICTION = 0.1
         private const val IMPACT_THRESHOLD = 0.35
