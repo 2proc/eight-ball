@@ -12,6 +12,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Upsert
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
@@ -43,7 +44,7 @@ class Converters {
     fun answersFromJson(json: String): List<String> = Json.decodeFromString(json)
 }
 
-@Database(entities = [Ball::class], version = 1)
+@Database(entities = [Ball::class], version = 2)
 @TypeConverters(Converters::class)
 abstract class BallDatabase : RoomDatabase() {
     abstract fun ballDao(): BallDao
@@ -52,7 +53,22 @@ abstract class BallDatabase : RoomDatabase() {
         fun create(context: Context): BallDatabase =
             Room.databaseBuilder(context, BallDatabase::class.java, "balls.db")
                 .addCallback(SeedDefaults)
+                .addMigrations(ClassicAnswers)
                 .build()
+    }
+
+    /** 1.1.0 gave Classic the original toy's answers; update the seeded Classic if it's unedited. */
+    private object ClassicAnswers : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            val converters = Converters()
+            db.execSQL(
+                "UPDATE balls SET answers = ? WHERE createdAt = 1 AND answers = ?",
+                arrayOf(
+                    converters.answersToJson(DefaultBalls.classicAnswers),
+                    converters.answersToJson(DefaultBalls.oldClassicAnswers),
+                ),
+            )
+        }
     }
 
     /** Inserts the default balls when the database is first created, before anything reads it. */
