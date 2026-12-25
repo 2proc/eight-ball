@@ -1,1 +1,1 @@
-Ask, shake, get an answer: a 3D ball with a real floating die inside
+Ask, shake, get an answer: a skeuomorphic decision engine with a real 3D die
