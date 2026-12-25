@@ -59,15 +59,15 @@ internal object BallShader {
         // The shell is a unit sphere with a flat slice cut off its +z side. The window opening in
         // that flat face is half the ball's diameter, and the glass sits a little below it, inset
         // like a real 8 ball's, inside a thin black frame.
-        const float CUT_R = 0.56;
-        const float RECESS_R = 0.5;
-        const float GLASS_R = 0.47;
-        const float INSET = 0.035;
-        const float CUT_Z = sqrt(1.0 - CUT_R * CUT_R);
-        const float GLASS_Z = CUT_Z - INSET;
-        // The die's chamber lives in its own units (those of BallSimulation); this scales it so
-        // the chamber's opening matches the glass, with its window plane on the glass.
-        const float CHAMBER_SCALE = GLASS_R / CHAMBER_R;
+        const float CUT_R = ${BallSimulation.CUT_RADIUS};
+        const float RECESS_R = ${BallSimulation.RECESS_RADIUS};
+        const float GLASS_R = ${BallSimulation.GLASS_RADIUS};
+        const float INSET = ${BallSimulation.GLASS_INSET};
+        const float CUT_Z = ${BallSimulation.CUT_Z};
+        const float GLASS_Z = ${BallSimulation.GLASS_Z};
+        // The die's chamber lives in its own units; this scales it so the chamber's opening
+        // matches the glass, with its window plane on the glass.
+        const float CHAMBER_SCALE = ${BallSimulation.CHAMBER_SCALE};
 
         // Key light, upper left, far enough round that its highlight lands on the shell.
         const vec3 KEY = vec3(-0.731, 0.609, 0.305);

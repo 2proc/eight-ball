@@ -83,6 +83,26 @@ class BallSimulationTest {
     }
 
     @Test
+    fun `turning the ball by finger leaves the die lagging behind`() {
+        val sim = BallSimulation(seed = 2)
+        sim.setInput(flatOnTable)
+        repeat(60) { sim.advance(1.0 / 60) }
+        val before = sim.pose
+        // A quarter turn in 0.3 s, finger held down.
+        repeat(18) {
+            sim.drag(Vec3(0.0, Math.PI / 2 / 18, 0.0))
+            sim.advance(1.0 / 60)
+        }
+        val after = sim.pose
+        val q = after.dieRotation * before.dieRotation.conjugate()
+        val lagDegrees = Math.toDegrees(2 * kotlin.math.acos(minOf(1.0, abs(q.w))))
+        assertTrue("die only turned $lagDegrees° against the ball", lagDegrees > 30)
+        assertNull("a turned ball shouldn't count as settled", sim.settledFace)
+        sim.endDrag()
+        assertNotNull(settle(sim, flatOnTable))
+    }
+
+    @Test
     fun `double-tap shake works without sensors`() {
         val sim = BallSimulation(seed = 11)
         sim.shake()

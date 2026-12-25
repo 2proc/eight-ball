@@ -42,14 +42,18 @@ Built with Jetpack Compose and Material 3 with dynamic (Material You) color.
     the phone moves or twists.
   - The die is slightly lighter than the liquid, so in the ball's frame it's pushed along the
     phone's specific force (gravity's reaction plus whatever your hand adds), against drag.
-  - The liquid lags the ball's rotation and drags the die around with it. Shaking churns it:
+  - The die keeps its own spin when the ball turns, and the liquid lags the turn too, so turning
+    the ball by finger rotates the shell around the die. The chamber sits in front of the ball's
+    centre, so a turn also swings it: a push as it starts and stops and an inward pull while it
+    spins (exaggerated, like the shake force), which lifts the die off the glass so it can lag.
+  - The liquid drags the die around as it catches up with the ball. Shaking churns it:
     turbulence jostles the die and mixes it down into the chamber, out of sight, until the
     liquid calms and the die floats back up.
   - The die collides with the chamber walls, window and back through impulses with friction at
     its 12 vertices, which is what makes it tumble and lay a face flat on the glass.
   - Two deliberate departures from a real ball: "up" leans toward the window so the die faces you
-    however you hold the phone, and once a face is nearly flat the die is eased flush and turned
-    so the text reads upright, like turning the ball in your hands.
+    however you hold the phone, and once a face is nearly flat and nothing is moving, the die is
+    eased flush and turned so the text reads upright, like turning the ball in your hands.
 - **Sensors** (`sensors/MotionSensors.kt`): fused gravity, linear acceleration and gyroscope,
   remapped for the display rotation; falls back to a low-passed accelerometer. Rendering pauses
   while the die is settled and the phone is still.

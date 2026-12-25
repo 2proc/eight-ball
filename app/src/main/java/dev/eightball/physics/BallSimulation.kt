@@ -36,14 +36,16 @@ data class BallPose(
 /**
  * The ball and the die floating inside it.
  *
- * Lengths are in ball radii (one radius is about 5 cm). The ball hangs from the phone on a soft
- * spring, so shaking the phone visibly jostles it, and the die is a rigid icosahedron in a
- * cylindrical chamber of liquid behind the window. The die is slightly lighter than the liquid:
- * in the ball's accelerating frame it is pushed along the phone's specific force (gravity's
- * reaction plus whatever the hand adds), slowed by drag, dragged around by liquid that lags
- * the ball's rotation, stirred by turbulence after hard shakes, and stopped by the chamber walls
- * through impulses at its 12 vertices. When it floats against the window, contact torques lay
- * one face flat on the glass; that face is the answer.
+ * The ball's position is in ball radii (one radius is about 5 cm); the die and its chamber use
+ * their own units, scaled to fit behind the glass (see [CHAMBER_SCALE]). The ball hangs from the
+ * phone on a soft spring, so shaking the phone visibly jostles it, and the die is a rigid
+ * icosahedron in a cylindrical chamber of liquid behind the window. The die is slightly lighter
+ * than the liquid: in the ball's accelerating frame it is pushed along the phone's specific force
+ * (gravity's reaction plus whatever the hand adds, plus the swing of the chamber when the ball
+ * turns), slowed by drag, stirred by turbulence after hard shakes, and stopped by the chamber
+ * walls through impulses at its 12 vertices. It keeps its own spin when the ball turns, and the
+ * liquid lags the turn too, so the shell rotates around it. When it floats against the window,
+ * contact torques lay one face flat on the glass; that face is the answer.
  *
  * Not thread safe; the renderer steps it on the GL thread.
  */
@@ -60,6 +62,8 @@ class BallSimulation(seed: Long = System.nanoTime()) {
     private var ballRotation = Quat.Identity
     private var ballSpin = Vec3.Zero // world angular velocity of the ball, screen axes
     private var ballSpinChange = Vec3.Zero
+    private var frameSpin = Vec3.Zero // the same two, in ball space
+    private var frameSpinChange = Vec3.Zero
 
     // Die, in ball space.
     private var diePosition = Vec3.Zero
@@ -210,9 +214,13 @@ class BallSimulation(seed: Long = System.nanoTime()) {
     }
 
     private fun stepLiquid(dt: Double) {
-        // The liquid resists changes in the ball's rotation, then viscosity spins it back up.
+        // The liquid and the die both resist changes in the ball's rotation: the shell turns
+        // around them. Viscosity, and the walls, slowly bring them round with it.
+        frameSpin = ballRotation.inverseRotate(ballSpin)
         val spinChange = ballRotation.inverseRotate(ballSpinChange).clampLength(MAX_SPIN_CHANGE)
+        frameSpinChange = spinChange
         liquidSpin = (liquidSpin - spinChange * dt) * exp(-dt / LIQUID_SPIN_UP)
+        dieSpin -= spinChange * dt
 
         val handAcceleration = input.linearAcceleration.length
         val stirring = max(handAcceleration - 2.0, 0.0) * 0.12 + spinChange.length * 0.002
@@ -232,8 +240,14 @@ class BallSimulation(seed: Long = System.nanoTime()) {
 
         // Effective "up" leans toward the window so the die faces you however the phone is held.
         val up = toBall((input.up + Vec3.Z * WINDOW_BIAS).normalized())
-        val hand = toBall(input.linearAcceleration) / STANDARD_GRAVITY * SHAKE_GAIN
-        val liquidVelocity = liquidSpin cross diePosition
+        // The chamber sits in front of the ball's centre, so turning the ball swings it around:
+        // a push from starting and stopping (Euler) and an inward pull while it spins
+        // (centripetal), which the die feels like the hand's own acceleration.
+        val arm = (diePosition - Vec3(0.0, 0.0, BALL_CENTRE_Z)) * (CHAMBER_SCALE * METERS_PER_BALL_RADIUS)
+        val swing = (frameSpinChange cross arm) + (frameSpin cross (frameSpin cross arm))
+        val hand = (toBall(input.linearAcceleration) + swing * SWING_GAIN) / STANDARD_GRAVITY * SHAKE_GAIN
+        // Lagging liquid swirls about the middle of the chamber.
+        val liquidVelocity = liquidSpin cross (diePosition - Vec3(0.0, 0.0, (WINDOW_Z + BACK_Z) / 2))
         val stir = sqrt(turbulence)
         // Churning liquid mixes the die down into the chamber, overpowering its float toward the
         // window until the shaking stops.
@@ -265,9 +279,14 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         val normal = dieRotation.rotate(face.normal)
         if (normal.z < 0.85) return Vec3.Zero
         val gap = WINDOW_Z - (diePosition.z + die.inradius * normal.z)
-        // Lets go the moment the phone moves, so a shake is never fighting it.
+        // Lets go the moment the phone moves or the ball is turned, so it never fights a shake or
+        // a finger, and comes back once everything is still again.
+        if (dragging) return Vec3.Zero
         val weight = smoothstep(0.85, 0.95, normal.z) * (1 - smoothstep(0.02, 0.2, turbulence)) *
             (1 - smoothstep(1.0, 3.0, input.linearAcceleration.length)) *
+            (1 - smoothstep(0.5, 2.0, input.angularVelocity.length)) *
+            (1 - smoothstep(0.3, 1.2, (ballSpin - input.angularVelocity).length)) *
+            (1 - smoothstep(0.08, 0.25, ballRotation.toRotationVector().length)) *
             (1 - smoothstep(0.05, 0.15, gap))
         if (weight <= 0) return Vec3.Zero
 
@@ -385,11 +404,30 @@ class BallSimulation(seed: Long = System.nanoTime()) {
     private fun randomSign() = if (random.nextBoolean()) 1.0 else -1.0
 
     companion object {
-        // Geometry, shared with the shader (see BallRenderer).
+        // Geometry, shared with the shader (see BallShader). The die and its chamber use their
+        // own units; the shell is a unit sphere.
         const val DIE_RADIUS = 0.66
         const val CHAMBER_RADIUS = 0.78
         const val WINDOW_Z = 0.54
         const val BACK_Z = -1.1
+
+        // The shell, in ball radii: a flat cut, the window opening in it (half the ball's
+        // diameter) and the clear glass, inset a little below the cut.
+        const val CUT_RADIUS = 0.56
+        const val RECESS_RADIUS = 0.5
+        const val GLASS_RADIUS = 0.47
+        const val GLASS_INSET = 0.035
+        val CUT_Z = sqrt(1 - CUT_RADIUS * CUT_RADIUS)
+        val GLASS_Z = CUT_Z - GLASS_INSET
+
+        /** Ball radii per chamber unit, so the chamber's opening matches the glass. */
+        const val CHAMBER_SCALE = GLASS_RADIUS / CHAMBER_RADIUS
+
+        /** The ball's centre in chamber units, with the chamber's window plane on the glass. */
+        val BALL_CENTRE_Z = WINDOW_Z - GLASS_Z / CHAMBER_SCALE
+
+        /** A real 8 ball is about 10 cm across. */
+        private const val METERS_PER_BALL_RADIUS = 0.05
 
         const val STEP = 1.0 / 240
         private const val MAX_FRAME_TIME = 0.05
@@ -407,10 +445,13 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         // Die in liquid.
         private const val BUOYANCY = 5.0
         private const val SHAKE_GAIN = 2.0
+        // Exaggerates the swing of the chamber when the ball is turned: at true scale it is too
+        // gentle to lift the die off the glass, which then drags it round with the ball.
+        private const val SWING_GAIN = 4.0
         private const val WINDOW_BIAS = 2.5
         private const val LINEAR_DRAG = 4.0
         private const val ANGULAR_DRAG = 1.6
-        private const val LIQUID_SPIN_UP = 0.8
+        private const val LIQUID_SPIN_UP = 2.0
         private const val MAX_SPIN_CHANGE = 400.0
         private const val TURBULENCE_DECAY = 0.25
         private const val TURBULENCE_MAX = 3.0
@@ -426,7 +467,7 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         private const val SETTLING_DAMPING = 8.0
         private const val RESTITUTION = 0.4
         private const val WALL_FRICTION = 0.3
-        private const val WINDOW_FRICTION = 0.1
+        private const val WINDOW_FRICTION = 0.03
         private const val TOUCH_SPEED = 0.05
         private const val TOUCH_RELEASE = 0.01
         private const val TOUCH_INTERVAL = 0.03
