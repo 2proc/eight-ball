@@ -1,0 +1,67 @@
+name: Release
+
+on:
+    push:
+        tags:
+            - '[0-9]*'
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Check tag matches versionName
+              run: |
+                  tag="${GITHUB_REF#refs/tags/}"
+                  version="$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
+                  if [ "$tag" != "$version" ]; then
+                    echo "Tag $tag does not match versionName $version in app/build.gradle.kts" >&2
+                    exit 1
+                  fi
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: 21
+
+            - uses: android-actions/setup-android@v3
+              with:
+                  packages: 'platforms;android-37.2 build-tools;37.0.0'
+
+            - uses: gradle/actions/setup-gradle@v4
+              with:
+                  cache-read-only: true
+
+            - name: Test and build signed APK
+              env:
+                  KEYSTORE_BASE64: ${{ secrets.EIGHTBALL_KEYSTORE_BASE64 }}
+                  EIGHTBALL_KEYSTORE_PASSWORD: ${{ secrets.EIGHTBALL_KEYSTORE_PASSWORD }}
+                  EIGHTBALL_KEY_ALIAS: ${{ secrets.EIGHTBALL_KEY_ALIAS }}
+                  EIGHTBALL_KEY_PASSWORD: ${{ secrets.EIGHTBALL_KEY_PASSWORD }}
+              run: |
+                  export EIGHTBALL_KEYSTORE="$RUNNER_TEMP/release.jks"
+                  echo "$KEYSTORE_BASE64" | base64 -d > "$EIGHTBALL_KEYSTORE"
+                  ./gradlew testDebugUnitTest assembleRelease
+                  rm "$EIGHTBALL_KEYSTORE"
+
+            - name: Check APK signer
+              run: |
+                  apk=app/build/outputs/apk/release/app-release.apk
+                  "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk" | tee signer.txt
+                  grep -q 'SHA-256 digest: 8fcfd50b5060c16868c1711a4b9c9d41fdaecbb5ad1ab101a4ccd0465bad9c64' signer.txt
+
+            - name: Create release
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  tag="${GITHUB_REF#refs/tags/}"
+                  # checkout leaves a lightweight tag; fetch the annotated one for its message.
+                  git fetch --force --depth=1 origin "+refs/tags/$tag:refs/tags/$tag"
+                  cp app/build/outputs/apk/release/app-release.apk "eight-ball-$tag.apk"
+                  gh release create "$tag" \
+                    --title "$tag" \
+                    --notes-from-tag \
+                    "eight-ball-$tag.apk"

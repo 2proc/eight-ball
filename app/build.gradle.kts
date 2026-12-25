@@ -16,8 +16,22 @@ android {
         applicationId = "dev.eightball"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "1.0.0"
+    }
+
+    // The release key comes from the environment (GitHub Actions secrets, or release.env sourced
+    // locally); without it, release builds are signed with the debug key for sideloading.
+    val releaseKeystore = providers.environmentVariable("EIGHTBALL_KEYSTORE").orNull
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("EIGHTBALL_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("EIGHTBALL_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("EIGHTBALL_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
@@ -25,8 +39,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Sideload-only for now: sign with the debug key so release builds install directly.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

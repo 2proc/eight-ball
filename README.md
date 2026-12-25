@@ -29,6 +29,18 @@ Built with Jetpack Compose and Material 3 with dynamic (Material You) color.
 |---|---|
 | ![](screenshots/09-dark.png) | ![](screenshots/10-dark-picker.png) |
 
+## Install
+
+Needs Android 10+ and OpenGL ES 3. Install and update it with
+[Obtainium](https://github.com/ImranR98/Obtainium): add an app with the URL
+`https://github.com/2proc/eight-ball`, or open
+[this link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/2proc/eight-ball)
+on the phone. Obtainium installs the APK from the latest
+[release](https://github.com/2proc/eight-ball/releases) and picks up new ones as they're tagged.
+
+Releases are signed with a certificate whose SHA-256 is
+`8F:CF:D5:0B:50:60:C1:68:68:C1:71:1A:4B:9C:9D:41:FD:AE:CB:B5:AD:1A:B1:01:A4:CC:D0:46:5B:AD:9C:64`.
+
 ## How the 3D works
 
 - **Rendering** (`render/BallShader.kt`): one full-screen OpenGL ES 3 fragment shader ray-traces
@@ -64,12 +76,28 @@ Everything comes from the Nix flake (JDK 21, Android SDK 37.2, build tools, emul
 
 ```sh
 nix develop --command ./gradlew assembleDebug        # app/build/outputs/apk/debug
-nix develop --command ./gradlew assembleRelease      # R8-minified, ~3 MB, debug-signed for sideloading
+nix develop --command ./gradlew assembleRelease      # R8-minified, ~3 MB
 nix develop --command ./gradlew testDebugUnitTest
 ```
 
-Install on a phone with `adb install app/build/outputs/apk/release/app-release.apk`. Needs
-Android 10+ and OpenGL ES 3.
+Release builds are signed with the release key when `EIGHTBALL_KEYSTORE`,
+`EIGHTBALL_KEYSTORE_PASSWORD`, `EIGHTBALL_KEY_ALIAS` and `EIGHTBALL_KEY_PASSWORD` are set, and with
+the debug key otherwise. Install one with `adb install app/build/outputs/apk/release/app-release.apk`
+(a debug-signed build won't install over a release from Obtainium, or the other way round).
+
+## Releasing
+
+Bump `versionCode` and `versionName` in `app/build.gradle.kts`, commit, then push an annotated tag
+named after the version:
+
+```sh
+git tag -a 1.0.1 -m "1.0.1" -m "What changed..."
+git push origin main 1.0.1
+```
+
+The release workflow checks the tag matches `versionName`, runs the tests, builds the APK signed
+with the key from the repo secrets and publishes it as a GitHub release, with the tag message as
+the notes.
 
 ## Testing on the emulator
 
