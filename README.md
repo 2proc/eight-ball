@@ -1,128 +1,28 @@
+<div align="center">
+
 # 8 Ball
 
-Android fortune ball you shake to ask a question. The ball is rendered in real 3D and driven by a
-rigid-body simulation of the die floating inside it, so shaking the phone actually shakes the ball.
-Built with Jetpack Compose and Material 3 with dynamic (Material You) color.
+Ask a question, shake your phone, get an answer. A 3D fortune ball for Android.
 
-- Opens straight onto the ball, held close: it's wider than the screen, and like the real thing
-  its window is a flat face cut into the sphere, half its diameter, with the glass slightly inset.
-  Tilt it and the window foreshortens; near the edge the outline goes flat where the cut is.
-- Shake the phone: the ball jostles on screen, the die tumbles back into the dark liquid, then
-  floats up and lays one face flat on the glass. That face is your answer. You feel a tick each
-  time a corner of the die comes down on the glass.
-- No shaking needed if you'd rather not: flick the ball with a finger (turn it over to see the 8
-  on the back; the die sinks away from the window until you let go) or double-tap it. TalkBack
-  gets a "Shake" action and reads the answer.
-- Save as many balls as you like, each with a name, prism (die) color, liquid color and 1–20
-  answers. The die has 20 faces; fewer answers repeat around it. Enter in an answer opens a new
-  one below it. Starts with three: Classic, Dinner tonight and Yes or no.
+[![Release](https://img.shields.io/github/v/release/2proc/eight-ball?style=flat-square)](https://github.com/2proc/eight-ball/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/2proc/eight-ball/ci.yml?branch=main&style=flat-square&label=build)](https://github.com/2proc/eight-ball/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/2proc/eight-ball/total?style=flat-square)](https://github.com/2proc/eight-ball/releases)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#install)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://developer.android.com/compose)
 
-| Ball | Shaking | Answer | Turned over |
-|---|---|---|---|
-| ![](screenshots/01-ball.png) | ![](screenshots/02-shaking.png) | ![](screenshots/03-answer.png) | ![](screenshots/04-eight.png) |
+<img src="media/demo.webp" width="300" alt="The Classic ball in dark mode: shaken, it shows 'It is decidedly so', turned over it shows the 8, double-tapped it shows 'My sources say no'">
 
-| Your balls | Editor | Answers | Tilted |
-|---|---|---|---|
-| ![](screenshots/05-balls.png) | ![](screenshots/06-editor.png) | ![](screenshots/07-answers.png) | ![](screenshots/08-tilted.png) |
-
-| Dark | Switching balls |
-|---|---|
-| ![](screenshots/09-dark.png) | ![](screenshots/10-dark-picker.png) |
+</div>
 
 ## Install
 
-Needs Android 10+ and OpenGL ES 3. Install and update it with
-[Obtainium](https://github.com/ImranR98/Obtainium): add an app with the URL
-`https://github.com/2proc/eight-ball`, or open
-[this link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/2proc/eight-ball)
-on the phone. Obtainium installs the APK from the latest
-[release](https://github.com/2proc/eight-ball/releases) and picks up new ones as they're tagged.
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="60" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/2proc/eight-ball)
 
-Releases are signed with a certificate whose SHA-256 is
-`8F:CF:D5:0B:50:60:C1:68:68:C1:71:1A:4B:9C:9D:41:FD:AE:CB:B5:AD:1A:B1:01:A4:CC:D0:46:5B:AD:9C:64`.
+1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on your phone.
+2. Tap the badge above on your phone, or in Obtainium tap **Add app** and paste
+   `https://github.com/2proc/eight-ball`.
+3. Tap **Install**. Android asks once to allow installs from Obtainium. Obtainium keeps the app
+   up to date from then on.
 
-## How the 3D works
-
-- **Rendering** (`render/BallShader.kt`): one full-screen OpenGL ES 3 fragment shader ray-traces
-  the scene analytically: a glossy black sphere with a flat slice cut off for the window, the
-  glass inset in a short recess, a cylinder of liquid behind it that absorbs light with depth (so
-  the die fades in as it rises), and the die as the intersection of its 20 face planes. The die
-  and liquid live in their own coordinates, scaled to fit behind the glass. Answers come from a text atlas drawn with the Android canvas. The studio
-  lights stay fixed in the world, so highlights slide across the ball as you tilt the phone.
-- **Physics** (`physics/BallSimulation.kt`), stepped at 240 Hz on the GL thread:
-  - The ball hangs from the phone on a spring and torsion spring, so it lags and wobbles when
-    the phone moves or twists.
-  - The die is slightly lighter than the liquid, so in the ball's frame it's pushed along the
-    phone's specific force (gravity's reaction plus whatever your hand adds), against drag.
-  - The die keeps its own spin when the ball turns, and the liquid lags the turn too, so turning
-    the ball by finger rotates the shell around the die. The chamber sits in front of the ball's
-    centre, so a turn also swings it: a push as it starts and stops and an inward pull while it
-    spins (exaggerated, like the shake force), which lifts the die off the glass so it can lag.
-  - The liquid drags the die around as it catches up with the ball. Shaking churns it:
-    turbulence jostles the die and mixes it down into the chamber, out of sight, until the
-    liquid calms and the die floats back up.
-  - The die collides with the chamber walls, window and back through impulses with friction at
-    its 12 vertices, which is what makes it tumble and lay a face flat on the glass.
-  - Two deliberate departures from a real ball: "up" leans toward the window so the die faces you
-    however you hold the phone, and once a face is nearly flat and nothing is moving, the die is
-    eased flush and turned so the text reads upright, like turning the ball in your hands.
-- **Sensors** (`sensors/MotionSensors.kt`): fused gravity, linear acceleration and gyroscope,
-  remapped for the display rotation; falls back to a low-passed accelerometer. Rendering pauses
-  while the die is settled and the phone is still.
-
-## Building
-
-Everything comes from the Nix flake (JDK 21, Android SDK 37.2, build tools, emulator):
-
-```sh
-nix develop --command ./gradlew assembleDebug        # app/build/outputs/apk/debug
-nix develop --command ./gradlew assembleRelease      # R8-minified, ~3 MB
-nix develop --command ./gradlew testDebugUnitTest
-```
-
-Release builds are signed with the release key when `EIGHTBALL_KEYSTORE`,
-`EIGHTBALL_KEYSTORE_PASSWORD`, `EIGHTBALL_KEY_ALIAS` and `EIGHTBALL_KEY_PASSWORD` are set, and with
-the debug key otherwise. Install one with `adb install app/build/outputs/apk/release/app-release.apk`
-(a debug-signed build won't install over a release from Obtainium, or the other way round).
-
-## Releasing
-
-Bump `versionCode` and `versionName` in `app/build.gradle.kts`, commit, then push an annotated tag
-named after the version:
-
-```sh
-git tag -a 1.0.1 -m "One-line summary" -m "- What changed..."
-git push origin main 1.0.1
-```
-
-The release workflow checks the tag matches `versionName`, runs the tests, builds the APK signed
-with the key from the repo secrets and publishes it as a GitHub release, with the tag message as
-the notes.
-
-## Testing on the emulator
-
-Drive the accelerometer from the emulator console. The console answers in milliseconds, so pace
-the readings or the 50 Hz sensor stream misses most of them:
-
-```sh
-for i in $(seq 8); do
-  adb emu sensor set acceleration 28:9.8:4; sleep 0.07
-  adb emu sensor set acceleration -28:9.8:-4; sleep 0.07
-done
-adb emu sensor set acceleration 0:9.8:0
-```
-
-`adb shell input motionevent DOWN/MOVE/UP` turns the ball by finger. The emulator's software GPU
-evaluates some vector math coarsely, which is why the silhouette's antialiasing is computed in
-screen space.
-
-## Layout
-
-```
-app/src/main/java/dev/eightball/
-  physics/  vector math, icosahedron geometry, ball and die simulation
-  render/   GL view and renderer, ray-tracing shader, face text layout and atlas
-  sensors/  phone motion in screen coordinates
-  data/     Room ball storage (seeded with defaults), DataStore for the current ball
-  ui/       ball, ball list and editor screens; theme
-```
+No Obtainium? Download the APK from the [latest release](https://github.com/2proc/eight-ball/releases/latest)
+and open it on your phone. Needs Android 10 or newer.
