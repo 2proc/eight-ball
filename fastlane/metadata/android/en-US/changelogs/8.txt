@@ -1,1 +1,1 @@
-Rack 'em: a ball can now be any ball from a pool set, solids, stripes or the cue ball. Pick one from the rack in the editor. Your existing balls stay the 8.
+Rack 'em: a ball can now be any ball from a pool set, solids or stripes. Pick one from the rack in the editor. Your existing balls stay the 8.

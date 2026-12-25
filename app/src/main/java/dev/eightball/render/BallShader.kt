@@ -1,5 +1,6 @@
 package dev.eightball.render
 
+import dev.eightball.data.Billiards
 import dev.eightball.physics.BallSimulation
 
 /**
@@ -58,8 +59,7 @@ internal object BallShader {
         const float WINDOW_Z = ${BallSimulation.WINDOW_Z};
         const float BACK_Z = ${BallSimulation.BACK_Z};
         const float DECAL_R = 0.46;
-        // Half-height of a stripe ball's band, a little wider than the number disc it carries.
-        const float STRIPE_HALF = 0.52;
+        const float STRIPE_HALF = ${Billiards.STRIPE_HALF};
         const float GLASS_IOR = 1.33;
 
         // The shell is a unit sphere with a flat slice cut off its +z side. The window opening in

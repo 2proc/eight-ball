@@ -10,18 +10,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,33 +34,26 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import dev.eightball.data.Billiards
-import dev.eightball.ui.components.drawBilliardShell
 import kotlin.math.sqrt
 
-/** The set racked on felt, 1 at the apex and 8 in the middle, with the cue ball below; tap one to pick it. */
+/** The set racked for 8-ball, 1 at the apex and 8 in the middle, in flat colors; tap one to pick it. */
 @Composable
 fun BilliardRack(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .selectableGroup(),
-    ) {
+    val frameColor = MaterialTheme.colorScheme.outline
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
         val d = min(maxWidth / 7, 48.dp)
         val rowStep = d * (sqrt(3f) / 2)
-        val top = d * 0.9f
-        val cueTop = top + rowStep * 4 + d * 2.1f
+        val top = d * 0.6f
         val centreX = maxWidth / 2
-        Box(Modifier.fillMaxWidth().height(cueTop + d * 1.5f)) {
+        Box(Modifier.fillMaxWidth().height(top * 2 + d + rowStep * 4)) {
             Canvas(Modifier.matchParentSize()) {
-                drawRect(Brush.verticalGradient(listOf(Felt, Felt.copy(red = Felt.red * 0.8f, green = Felt.green * 0.8f, blue = Felt.blue * 0.8f))))
-                // The wooden rack: the triangle of ball centres pushed out past the balls' edges.
+                // The rack: the triangle of ball centres pushed out to just clear the balls.
                 val r = d.toPx() / 2
                 val apex = Offset(centreX.toPx(), top.toPx() + r)
                 val left = Offset(apex.x - 4 * r, apex.y + 4 * rowStep.toPx())
                 val right = Offset(apex.x + 4 * r, left.y)
                 val centroid = Offset(apex.x, (apex.y + 2 * left.y) / 3)
-                val out = (r + 5.dp.toPx()) * 2
+                val out = (r + 4.dp.toPx()) * 2
                 fun push(v: Offset): Offset = v + (v - centroid) / (v - centroid).getDistance() * out
                 val frame = Path().apply {
                     push(apex).let { moveTo(it.x, it.y) }
@@ -69,8 +63,8 @@ fun BilliardRack(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Mo
                 }
                 drawPath(
                     frame,
-                    Wood,
-                    style = Stroke(width = 9.dp.toPx(), join = StrokeJoin.Round, pathEffect = PathEffect.cornerPathEffect(14.dp.toPx())),
+                    frameColor,
+                    style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round, pathEffect = PathEffect.cornerPathEffect(12.dp.toPx())),
                 )
             }
             Billiards.rack.forEachIndexed { row, numbers ->
@@ -85,7 +79,6 @@ fun BilliardRack(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Mo
                     )
                 }
             }
-            RackBall(Billiards.CUE, selected == Billiards.CUE, onSelect, x = centreX - d / 2, y = cueTop, d = d)
         }
     }
 }
@@ -94,6 +87,7 @@ fun BilliardRack(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Mo
 private fun RackBall(number: Int, selected: Boolean, onSelect: (Int) -> Unit, x: Dp, y: Dp, d: Dp) {
     val measurer = rememberTextMeasurer()
     val ring = MaterialTheme.colorScheme.primary
+    val outline = MaterialTheme.colorScheme.outlineVariant
     Canvas(
         Modifier
             .offset(x, y)
@@ -102,21 +96,27 @@ private fun RackBall(number: Int, selected: Boolean, onSelect: (Int) -> Unit, x:
             .selectable(selected, role = Role.RadioButton, onClick = { onSelect(number) })
             .semantics { contentDescription = Billiards.name(number) },
     ) {
-        val r = size.minDimension / 2
-        val inset = if (selected) 4.dp.toPx() else 1.dp.toPx()
-        drawBilliardShell(number, center, r - inset, r - inset, glossy = true)
-        if (number != Billiards.CUE) {
-            val disc = (r - inset) * 0.5f
-            drawCircle(Color(Billiards.IVORY), radius = disc, center = center)
-            val text = measurer.measure(
-                "$number",
-                TextStyle(color = Color(0xFF101012), fontWeight = FontWeight.Bold, fontSize = (disc * if (number < 10) 1.2f else 0.95f).toSp()),
-            )
-            drawText(text, topLeft = center - Offset(text.size.width / 2f, text.size.height / 2f))
+        val r = size.minDimension / 2 - if (selected) 4.dp.toPx() else 1.dp.toPx()
+        val stripe = Billiards.isStripe(number)
+        drawCircle(Color(if (stripe) Billiards.IVORY else Billiards.color(number)), radius = r)
+        if (stripe) {
+            clipPath(Path().apply { addOval(Rect(center, r)) }) {
+                drawRect(
+                    Color(Billiards.color(number)),
+                    topLeft = Offset(0f, center.y - r * Billiards.STRIPE_HALF),
+                    size = Size(size.width, r * Billiards.STRIPE_HALF * 2),
+                )
+            }
         }
-        if (selected) drawCircle(ring, radius = r - 1.5.dp.toPx(), style = Stroke(width = 3.dp.toPx()))
+        val disc = r * 0.5f
+        drawCircle(Color(Billiards.IVORY), radius = disc)
+        val text = measurer.measure(
+            "$number",
+            TextStyle(color = Color(0xFF101012), fontWeight = FontWeight.Bold, fontSize = (disc * if (number < 10) 1.2f else 0.95f).toSp()),
+        )
+        drawText(text, topLeft = center - Offset(text.size.width / 2f, text.size.height / 2f))
+        // A hairline keeps dark balls, the 8 above all, visible on a dark card.
+        drawCircle(outline, radius = r, style = Stroke(width = 1.dp.toPx()))
+        if (selected) drawCircle(ring, radius = size.minDimension / 2 - 1.5.dp.toPx(), style = Stroke(width = 3.dp.toPx()))
     }
 }
-
-private val Felt = Color(0xFF0F6B3C)
-private val Wood = Color(0xFF8A5A2E)

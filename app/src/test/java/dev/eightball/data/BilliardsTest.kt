@@ -26,12 +26,10 @@ class BilliardsTest {
             assertEquals(Billiards.color(n), Billiards.color(n + 8))
             assertTrue(Billiards.isStripe(n + 8))
         }
-        assertEquals(Billiards.IVORY, Billiards.color(Billiards.CUE))
     }
 
     @Test
     fun `balls have spoken names`() {
-        assertEquals("Cue ball", Billiards.name(0))
         assertEquals("8 ball", Billiards.name(8))
         assertEquals("3 ball, red solid", Billiards.name(3))
         assertEquals("11 ball, red stripe", Billiards.name(11))

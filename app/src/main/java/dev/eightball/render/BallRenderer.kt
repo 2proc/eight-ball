@@ -133,7 +133,7 @@ class BallRenderer(private val simulation: BallSimulation) : GLSurfaceView.Rende
             setColor("uPrism", style.prismColor, linear = true)
             setColor("uText", style.textColor, linear = true)
             setColor("uLiquid", style.liquidColor, linear = true)
-            // Stripes are ivory with a band of the ball's color; solids and the cue ball are one color.
+            // Stripes are ivory with a band of the ball's color; solids are one color.
             val stripe = Billiards.isStripe(style.billiard)
             setColor("uShell", if (stripe) Billiards.IVORY else Billiards.color(style.billiard), linear = true)
             setColor("uStripe", Billiards.color(style.billiard), linear = true)

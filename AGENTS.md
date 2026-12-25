@@ -41,9 +41,9 @@ app/src/main/java/dev/eightball/
   from a text atlas drawn with the Android canvas (`FaceAtlas`, `FaceTextLayout`). Lights are fixed
   in the world, so highlights slide across the ball as the phone tilts. The ball is drawn wider
   than the screen. The shell is painted as one ball of a pool set (`data/Billiards.kt`): one
-  color, or ivory with a band round the middle (|y| < 0.52) for stripes. Its number disc is on
-  the back, upright when the ball is flipped top to bottom (a tall screen only has room to drag
-  that way); the cue ball has none.
+  color, or ivory with a band round the middle (`Billiards.STRIPE_HALF`) for stripes. Its number
+  disc is on the back, upright when the ball is flipped top to bottom (a tall screen only has
+  room to drag that way).
 - **Physics** (`physics/BallSimulation.kt`), stepped at 240 Hz on the GL thread:
   - The ball hangs from the phone on a spring and torsion spring, so it lags and wobbles.
   - The die is slightly lighter than the liquid, so in the ball's frame it's pushed along the

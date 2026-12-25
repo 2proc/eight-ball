@@ -1,12 +1,14 @@
 package dev.eightball.data
 
-/** The standard pool set a ball's shell can be: solids 1–7, the black 8, stripes 9–15 and the cue ball, 0. */
+/** The numbered balls of a pool set, which a ball's shell can be: solids 1–7, the black 8 and stripes 9–15. */
 object Billiards {
-    const val CUE = 0
     const val EIGHT = 8
 
-    /** The ivory of the cue ball and of the stripes' white. */
+    /** The white of the stripes and the number discs. */
     const val IVORY = 0xFFF2EFE6.toInt()
+
+    /** Half-height of a stripe's band, as a fraction of the ball's radius; a little wider than the number disc it carries. */
+    const val STRIPE_HALF = 0.52f
 
     // 1 and 9 yellow, 2 and 10 blue, and so on; sRGB.
     private val colors = intArrayOf(
@@ -21,8 +23,6 @@ object Billiards {
     )
     private val colorNames = listOf("yellow", "blue", "red", "purple", "orange", "green", "maroon", "black")
 
-    val all: List<Int> = (0..15).toList()
-
     /** The rack for 8-ball: 1 at the apex, 8 in the middle, a solid and a stripe in the back corners. */
     val rack: List<List<Int>> = listOf(
         listOf(1),
@@ -34,12 +34,9 @@ object Billiards {
 
     fun isStripe(number: Int) = number in 9..15
 
-    /** The solid's color, or the stripe's band; ivory for the cue ball. */
-    fun color(number: Int): Int = if (number == CUE) IVORY else colors[(number - 1) % 8]
+    /** The solid's color, or the stripe's band. */
+    fun color(number: Int): Int = colors[(number - 1) % 8]
 
-    fun name(number: Int): String = when {
-        number == CUE -> "Cue ball"
-        number == EIGHT -> "8 ball"
-        else -> "$number ball, ${colorNames[(number - 1) % 8]} ${if (isStripe(number)) "stripe" else "solid"}"
-    }
+    fun name(number: Int): String =
+        if (number == EIGHT) "8 ball" else "$number ball, ${colorNames[(number - 1) % 8]} ${if (isStripe(number)) "stripe" else "solid"}"
 }

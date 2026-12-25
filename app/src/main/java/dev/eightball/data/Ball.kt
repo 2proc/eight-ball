@@ -15,7 +15,7 @@ data class Ball(
     val liquidColor: Int,
     val answers: List<String>,
     val createdAt: Long = System.currentTimeMillis(),
-    /** Which [Billiards] ball the shell is: 1–15, or 0 for the cue ball. */
+    /** Which [Billiards] ball the shell is, 1–15. */
     @ColumnInfo(defaultValue = "8") val billiard: Int = Billiards.EIGHT,
 ) {
     /** Answers spread round-robin over the die's faces, so any number up to [faceCount] works. */

@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
-import dev.eightball.data.Billiards
 import kotlin.math.sqrt
 
 /**
@@ -68,10 +67,9 @@ object FaceAtlas {
         }
     }
 
-    /** The white number disc on the far side of the ball; blank for the cue ball, which has none. */
+    /** The white number disc on the far side of the ball. */
     fun buildNumberDecal(number: Int, size: Int = 512): Bitmap {
         val bitmap = createBitmap(size, size)
-        if (number == Billiards.CUE) return bitmap
         val canvas = Canvas(bitmap)
         val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(242, 240, 234) }
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - 2, disc)

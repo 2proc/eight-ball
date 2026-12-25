@@ -105,15 +105,13 @@ fun DrawScope.drawBilliardShell(billiard: Int, c: Offset, ballRadius: Float, rad
         clipPath(Path().apply { addOval(Rect(c, radius)) }) {
             drawRect(
                 shade(Color(Billiards.color(billiard))),
-                topLeft = Offset(c.x - radius, c.y - ballRadius * STRIPE_HALF),
-                size = Size(radius * 2, ballRadius * STRIPE_HALF * 2),
+                topLeft = Offset(c.x - radius, c.y - ballRadius * Billiards.STRIPE_HALF),
+                size = Size(radius * 2, ballRadius * Billiards.STRIPE_HALF * 2),
             )
         }
     }
 }
 
-/** Half-height of a stripe's band, as a fraction of the ball's radius; matches the shader's. */
-private const val STRIPE_HALF = 0.52f
 private val EightGloss = listOf(Color(0xFF3A3A40), Color(0xFF0B0B0E), Color(0xFF050506))
 private val EightFlat = Color(0xFF16161A)
 
