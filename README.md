@@ -91,7 +91,7 @@ Bump `versionCode` and `versionName` in `app/build.gradle.kts`, commit, then pus
 named after the version:
 
 ```sh
-git tag -a 1.0.1 -m "1.0.1" -m "What changed..."
+git tag -a 1.0.1 -m "One-line summary" -m "- What changed..."
 git push origin main 1.0.1
 ```
 

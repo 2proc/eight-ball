@@ -11,7 +11,7 @@ jobs:
         permissions:
             contents: write
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - name: Check tag matches versionName
               run: |
@@ -22,18 +22,15 @@ jobs:
                     exit 1
                   fi
 
-            - uses: actions/setup-java@v4
+            - uses: actions/setup-java@v6
               with:
                   distribution: temurin
                   java-version: 21
+                  cache: gradle
 
-            - uses: android-actions/setup-android@v3
+            - uses: android-actions/setup-android@v4
               with:
                   packages: 'platforms;android-37.2 build-tools;37.0.0'
-
-            - uses: gradle/actions/setup-gradle@v4
-              with:
-                  cache-read-only: true
 
             - name: Test and build signed APK
               env:
