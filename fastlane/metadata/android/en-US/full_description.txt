@@ -1,0 +1,14 @@
+Ask a question, shake your phone, and the die floats up through the dark liquid with your answer.
+
+8 Ball is a skeuomorphic decision engine. The ball is ray-traced in real 3D, and the twenty-sided die inside it is a physics simulation driven by your phone's motion sensors, so shaking the phone really shakes the ball: the die tumbles back into the liquid, rises again and lays one face flat against the window.
+
+• Shake the phone, flick the ball with a finger, or double-tap it
+• Turn the ball over to see the 8 on the back
+• Feel a tick each time a corner of the die touches the glass
+• Make your own balls: name, die and liquid colors, and 1 to 20 answers
+• Comes with Classic (the twenty original answers), Dinner tonight and Yes or no
+• Material You colors and dark mode
+• TalkBack: a Shake action, and the answer is read out
+• No permissions, no internet access, no ads, no tracking
+
+Needs Android 10 or newer with OpenGL ES 3.

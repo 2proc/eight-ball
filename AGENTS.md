@@ -106,10 +106,19 @@ frame (`tpad=stop_mode=clone:stop_duration=2,fps=24`). Encode the frames as loss
 fades such as the hint disappearing leave ghosts, because the encoder treats small per-frame
 changes as unchanged.
 
+## Store listing
+
+`fastlane/metadata/android/en-US/` is the listing F-Droid-style catalogs read: `title.txt`,
+`short_description.txt` (80 characters at most), `full_description.txt`, `images/icon.png`
+(512 px, drawn from the launcher icon's vector shapes in a circle) and
+`images/phoneScreenshots/` (1080x2400, dark mode, demo status bar, numbered in display order).
+
 ## Releasing
 
 Obtainium installs from GitHub releases. Bump `versionCode` and `versionName` in
-`app/build.gradle.kts`, commit, then push an annotated tag named exactly the version:
+`app/build.gradle.kts`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500
+characters at most; F-Droid-style catalogs show it), commit, then push an annotated tag named
+exactly the version:
 
 ```sh
 git tag -a 1.2.0 -m "One-line summary" -m "- What changed"
