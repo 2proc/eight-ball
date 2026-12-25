@@ -5,6 +5,7 @@ import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.util.Log
+import dev.eightball.data.Billiards
 import dev.eightball.physics.BallSimulation
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -12,12 +13,16 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** How a ball looks: sRGB colors as ARGB ints, and the answer printed on each of the 20 faces. */
+/**
+ * How a ball looks: sRGB colors as ARGB ints, the answer printed on each of the 20 faces, and which
+ * [Billiards] ball the shell is.
+ */
 data class BallStyle(
     val prismColor: Int,
     val liquidColor: Int,
     val textColor: Int,
     val faceTexts: List<String>,
+    val billiard: Int = Billiards.EIGHT,
 )
 
 /** sRGB colors for the backdrop, from the app theme. */
@@ -53,7 +58,7 @@ class BallRenderer(private val simulation: BallSimulation) : GLSurfaceView.Rende
         GLES30.glGenTextures(2, textures, 0)
         atlasTexture = textures[0]
         decalTexture = textures[1]
-        FaceAtlas.buildEightDecal().also { upload(decalTexture, it); it.recycle() }
+        FaceAtlas.buildNumberDecal(Billiards.EIGHT).also { upload(decalTexture, it); it.recycle() }
         uploadedStyle = null
         lastFrameNanos = 0L
 
@@ -93,7 +98,13 @@ class BallRenderer(private val simulation: BallSimulation) : GLSurfaceView.Rende
 
         val style = style
         if (style != null && style != uploadedStyle) {
-            FaceAtlas.build(style.faceTexts).also { upload(atlasTexture, it); it.recycle() }
+            val previous = uploadedStyle
+            if (previous == null || style.faceTexts != previous.faceTexts) {
+                FaceAtlas.build(style.faceTexts).also { upload(atlasTexture, it); it.recycle() }
+            }
+            if (previous == null || style.billiard != previous.billiard) {
+                FaceAtlas.buildNumberDecal(style.billiard).also { upload(decalTexture, it); it.recycle() }
+            }
             uploadedStyle = style
         }
 
@@ -122,6 +133,11 @@ class BallRenderer(private val simulation: BallSimulation) : GLSurfaceView.Rende
             setColor("uPrism", style.prismColor, linear = true)
             setColor("uText", style.textColor, linear = true)
             setColor("uLiquid", style.liquidColor, linear = true)
+            // Stripes are ivory with a band of the ball's color; solids and the cue ball are one color.
+            val stripe = Billiards.isStripe(style.billiard)
+            setColor("uShell", if (stripe) Billiards.IVORY else Billiards.color(style.billiard), linear = true)
+            setColor("uStripe", Billiards.color(style.billiard), linear = true)
+            GLES30.glUniform1f(location("uStriped"), if (stripe) 1f else 0f)
         }
         val backdrop = backdrop
         setColor("uBgTop", backdrop.top, linear = false)

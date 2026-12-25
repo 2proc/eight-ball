@@ -3,12 +3,13 @@ package dev.eightball.render
 import dev.eightball.physics.BallSimulation
 
 /**
- * Ray-traced ball. Everything is analytic: a unit sphere of glossy black plastic with a flat slice
+ * Ray-traced ball. Everything is analytic: a unit sphere of glossy plastic with a flat slice
  * cut off its +z side and a round opening in that face, recessed down to inset glass; behind it a
  * cylinder of tinted liquid that absorbs light with depth (Beer–Lambert), so the die fades in as
  * it floats up to the glass; and the die itself, intersected as the convex hull of its 20 face
  * planes. Lighting is a small procedural photo studio whose softboxes stay fixed in the world as
- * the phone tilts.
+ * the phone tilts. The shell is painted as a billiard ball: one color, or ivory with a stripe, and
+ * a number disc on the far side.
  */
 internal object BallShader {
 
@@ -44,6 +45,9 @@ internal object BallShader {
         uniform vec3 uPrism;
         uniform vec3 uText;
         uniform vec3 uLiquid;
+        uniform vec3 uShell;
+        uniform vec3 uStripe;
+        uniform float uStriped;
         uniform vec3 uBgTop;
         uniform vec3 uBgBottom;
         uniform vec3 uGlow;
@@ -54,6 +58,8 @@ internal object BallShader {
         const float WINDOW_Z = ${BallSimulation.WINDOW_Z};
         const float BACK_Z = ${BallSimulation.BACK_Z};
         const float DECAL_R = 0.46;
+        // Half-height of a stripe ball's band, a little wider than the number disc it carries.
+        const float STRIPE_HALF = 0.52;
         const float GLASS_IOR = 1.33;
 
         // The shell is a unit sphere with a flat slice cut off its +z side. The window opening in
@@ -107,7 +113,7 @@ internal object BallShader {
             return mix(vec3(0.01), vec3(0.06), smoothstep(-0.5, 0.9, d.y)) + vec3(2.6) * bloom;
         }
 
-        // Rough irradiance for the matte "8" decal and dull surfaces.
+        // Rough irradiance for the matte number decal and dull surfaces.
         vec3 diffuseLight(vec3 n) {
             return vec3(0.08) + vec3(0.9) * max(dot(n, KEY), 0.0) + vec3(0.12) * max(n.y, 0.0);
         }
@@ -202,10 +208,18 @@ internal object BallShader {
             return surface * transmittance + glow * (1.0 - transmittance);
         }
 
-        // The glossy shell at sphere point P, with the "8" on the far side.
-        vec3 shell(vec3 P, vec3 rdCam) {
-            vec3 albedo = vec3(0.008);
-            vec2 q = vec2(-P.x, P.y) / DECAL_R;
+        // Paint at shell point p: the ball's color, or a stripe's band round the middle. fwY is
+        // fwidth(p.y), taken by the caller before any branching.
+        vec3 paint(vec3 p, float fwY) {
+            float band = clamp(0.5 - (abs(p.y) - STRIPE_HALF) / max(fwY, 1e-4), 0.0, 1.0);
+            return mix(uShell, uStripe, band * uStriped);
+        }
+
+        // The glossy shell at sphere point P, with the number on the far side.
+        vec3 shell(vec3 P, vec3 rdCam, float fwY) {
+            vec3 albedo = paint(P, fwY);
+            // Upright once the ball is flipped over top to bottom, the turn a tall screen has room for.
+            vec2 q = vec2(P.x, -P.y) / DECAL_R;
             if (P.z < 0.0 && dot(q, q) < 1.0) {
                 vec4 decal = textureLod(uDecal, q * vec2(0.5, -0.5) + 0.5, 0.0);
                 albedo = mix(albedo, toLinear(decal.rgb) * 1.15, decal.a);
@@ -268,6 +282,8 @@ internal object BallShader {
             vec3 G = ro + rd * ((GLASS_Z - ro.z) / rdz);
             float rC = length(C.xy);
             float rG = length(G.xy);
+            float fwPy = fwidth(P.y);
+            float fwCy = fwidth(C.y);
 
             // Antialiasing weights for every edge, from screen-space derivatives taken before any
             // branching. The outer silhouette uses screen space directly, which stays smooth even
@@ -294,10 +310,10 @@ internal object BallShader {
             }
 
             vec3 col = vec3(0.0);
-            if (wFace < 1.0) col += shell(P, rdCam) * (1.0 - wFace);
+            if (wFace < 1.0) col += shell(P, rdCam, fwPy) * (1.0 - wFace);
             if (wFace > 0.0) {
                 vec3 face = vec3(0.0);
-                if (wHole < 1.0) face += plastic(uBallRot * vec3(0.0, 0.0, 1.0), rdCam, vec3(0.008), 1.0) * (1.0 - wHole);
+                if (wHole < 1.0) face += plastic(uBallRot * vec3(0.0, 0.0, 1.0), rdCam, paint(C, fwCy), 1.0) * (1.0 - wHole);
                 if (wHole > 0.0) {
                     vec3 hole = vec3(0.0);
                     if (wGlass < 1.0) hole += recessWall(ro, rd, rdCam) * (1.0 - wGlass);

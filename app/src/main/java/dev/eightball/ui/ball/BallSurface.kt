@@ -41,7 +41,7 @@ fun BallSurface(
     val view = remember { BallView(context) }
     val sensors = remember { MotionSensors(context, view::setMotion) }
 
-    val style = remember(ball) { BallStyle(ball.prismColor, ball.liquidColor, ball.textColor, ball.faceTexts()) }
+    val style = remember(ball) { BallStyle(ball.prismColor, ball.liquidColor, ball.textColor, ball.faceTexts(), ball.billiard) }
     val scheme = MaterialTheme.colorScheme
     val backdrop = Backdrop(
         top = scheme.surfaceContainer.toArgb(),

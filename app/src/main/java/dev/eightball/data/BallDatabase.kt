@@ -44,7 +44,7 @@ class Converters {
     fun answersFromJson(json: String): List<String> = Json.decodeFromString(json)
 }
 
-@Database(entities = [Ball::class], version = 2)
+@Database(entities = [Ball::class], version = 3)
 @TypeConverters(Converters::class)
 abstract class BallDatabase : RoomDatabase() {
     abstract fun ballDao(): BallDao
@@ -53,7 +53,7 @@ abstract class BallDatabase : RoomDatabase() {
         fun create(context: Context): BallDatabase =
             Room.databaseBuilder(context, BallDatabase::class.java, "balls.db")
                 .addCallback(SeedDefaults)
-                .addMigrations(ClassicAnswers)
+                .addMigrations(ClassicAnswers, BilliardShells)
                 .build()
     }
 
@@ -71,6 +71,13 @@ abstract class BallDatabase : RoomDatabase() {
         }
     }
 
+    /** 1.2.0 lets a ball be any billiard ball; existing ones stay the 8. */
+    private object BilliardShells : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE balls ADD COLUMN billiard INTEGER NOT NULL DEFAULT 8")
+        }
+    }
+
     /** Inserts the default balls when the database is first created, before anything reads it. */
     private object SeedDefaults : Callback() {
         override fun onCreate(db: SupportSQLiteDatabase) {
@@ -85,6 +92,7 @@ abstract class BallDatabase : RoomDatabase() {
                         put("liquidColor", ball.liquidColor)
                         put("answers", converters.answersToJson(ball.answers))
                         put("createdAt", ball.createdAt)
+                        put("billiard", ball.billiard)
                     },
                 )
             }

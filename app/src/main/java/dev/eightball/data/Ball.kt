@@ -1,5 +1,6 @@
 package dev.eightball.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import kotlin.math.pow
@@ -14,6 +15,8 @@ data class Ball(
     val liquidColor: Int,
     val answers: List<String>,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Which [Billiards] ball the shell is: 1–15, or 0 for the cue ball. */
+    @ColumnInfo(defaultValue = "8") val billiard: Int = Billiards.EIGHT,
 ) {
     /** Answers spread round-robin over the die's faces, so any number up to [faceCount] works. */
     fun faceTexts(faceCount: Int = FACE_COUNT): List<String> {

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dev.eightball.AppContainer
 import dev.eightball.data.Ball
+import dev.eightball.data.Billiards
 import dev.eightball.data.DefaultBalls
 import dev.eightball.ui.EditBallRoute
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ class EditBallViewModel(private val container: AppContainer, savedState: SavedSt
     var name by mutableStateOf("")
     var prismColor by mutableIntStateOf(PrismColors.first().argb)
     var liquidColor by mutableIntStateOf(LiquidColors.first().argb)
+    var billiard by mutableIntStateOf(Billiards.EIGHT)
     val answers = mutableStateListOf<String>()
 
     /** Index of the answer shown in the preview. */
@@ -44,9 +46,10 @@ class EditBallViewModel(private val container: AppContainer, savedState: SavedSt
     /** Whether leaving would lose edits. */
     val hasChanges: Boolean get() = loaded && initial != snapshot()
 
-    private data class Snapshot(val name: String, val prism: Int, val liquid: Int, val answers: List<String>)
+    private data class Snapshot(val name: String, val prism: Int, val liquid: Int, val billiard: Int, val answers: List<String>)
 
-    private fun snapshot() = Snapshot(name.trim(), prismColor, liquidColor, answers.map { it.trim() }.filter { it.isNotEmpty() })
+    private fun snapshot() =
+        Snapshot(name.trim(), prismColor, liquidColor, billiard, answers.map { it.trim() }.filter { it.isNotEmpty() })
 
     init {
         if (isNew) {
@@ -59,6 +62,7 @@ class EditBallViewModel(private val container: AppContainer, savedState: SavedSt
                     name = ball.name
                     prismColor = ball.prismColor
                     liquidColor = ball.liquidColor
+                    billiard = ball.billiard
                     answers += ball.answers
                 }
                 initial = snapshot()
@@ -115,6 +119,7 @@ class EditBallViewModel(private val container: AppContainer, savedState: SavedSt
                 liquidColor = liquidColor,
                 answers = answers.map { it.trim() }.filter { it.isNotEmpty() },
                 createdAt = original?.createdAt ?: System.currentTimeMillis(),
+                billiard = billiard,
             )
             container.balls.select(container.balls.save(ball))
             onSaved()

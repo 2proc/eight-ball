@@ -131,6 +131,7 @@ fun EditBallScreen(onBack: () -> Unit, onSaved: () -> Unit) {
                 textColor = textColorOn(vm.prismColor),
                 text = vm.previewText,
                 zoom = 1.7f,
+                billiard = vm.billiard,
                 modifier = Modifier
                     .padding(top = 8.dp)
                     .fillMaxWidth()
@@ -148,6 +149,10 @@ fun EditBallScreen(onBack: () -> Unit, onSaved: () -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            EditorCard("Ball", "Rack 'em up and pick one") {
+                BilliardRack(vm.billiard, onSelect = { vm.billiard = it })
+            }
 
             EditorCard("Prism", "The floating die that shows the answer") {
                 ColorPicker("Prism", PrismColors, vm.prismColor, onColorChange = { vm.prismColor = it }, shadeRange = 0.3f..1f)

@@ -34,13 +34,16 @@ app/src/main/java/dev/eightball/
 ## How the 3D works
 
 - **Rendering** (`render/BallShader.kt`): one full-screen fragment shader ray-traces the scene
-  analytically: a glossy black sphere with a flat slice cut off for the window (half the ball's
+  analytically: a glossy sphere with a flat slice cut off for the window (half the ball's
   diameter, glass inset in a short recess), a cylinder of liquid behind it that absorbs light with
   depth (so the die fades in as it rises), and the die as the intersection of its 20 face planes.
   The die and liquid live in their own coordinates, scaled to fit behind the glass. Answers come
   from a text atlas drawn with the Android canvas (`FaceAtlas`, `FaceTextLayout`). Lights are fixed
   in the world, so highlights slide across the ball as the phone tilts. The ball is drawn wider
-  than the screen; the 8 decal is on the back.
+  than the screen. The shell is painted as one ball of a pool set (`data/Billiards.kt`): one
+  color, or ivory with a band round the middle (|y| < 0.52) for stripes. Its number disc is on
+  the back, upright when the ball is flipped top to bottom (a tall screen only has room to drag
+  that way); the cue ball has none.
 - **Physics** (`physics/BallSimulation.kt`), stepped at 240 Hz on the GL thread:
   - The ball hangs from the phone on a spring and torsion spring, so it lags and wobbles.
   - The die is slightly lighter than the liquid, so in the ball's frame it's pushed along the
@@ -64,11 +67,13 @@ app/src/main/java/dev/eightball/
 
 ## Data
 
-Balls (name, prism and liquid colors, 1-20 answers, 40 chars each) live in Room; the current one
+Balls (name, prism and liquid colors, 1-20 answers, 40 chars each, and which billiard ball the
+shell is, picked from a rack in the editor: `ui/editor/BilliardRack.kt`) live in Room; the current one
 in DataStore. Defaults are in `data/DefaultBalls.kt` and are seeded on database creation. Changing
 a default doesn't reach existing installs by itself: add a Room migration (bump the database
 version; KSP writes the schema JSON to `app/schemas/`, commit it) that updates only unedited rows,
-like `ClassicAnswers` in `BallDatabase.kt`.
+like `ClassicAnswers` in `BallDatabase.kt`. `BilliardShells` (2 to 3) added the `billiard`
+column, defaulting existing balls to the 8.
 
 ## Emulator
 

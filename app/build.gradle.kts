@@ -16,8 +16,8 @@ android {
         applicationId = "dev.eightball"
         minSdk = 29
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.1.0"
+        versionCode = 8
+        versionName = "1.2.0"
     }
 
     // The release key comes from the environment (GitHub Actions secrets, or release.env sourced
