@@ -1,1 +1,1 @@
-Ask, shake, get an answer: a skeuomorphic decision engine with a real 3D die
+A skeuomorphic decision engine. Because tough choices take balls.
