@@ -100,7 +100,7 @@ class BallRenderer(private val simulation: BallSimulation) : GLSurfaceView.Rende
         GLES30.glUseProgram(program)
         GLES30.glUniform2f(location("uResolution"), width.toFloat(), height.toFloat())
 
-        // The ball fills most of the narrow dimension, sitting a little above centre in portrait.
+        // The ball is wider than the screen, sitting a little above centre in portrait.
         val focal = BALL_FRACTION * min(width, height) * CAMERA_DISTANCE
         val lift = if (height > width) 0.035 * height * CAMERA_DISTANCE / focal else 0.0
         GLES30.glUniform1f(location("uFocal"), focal.toFloat())
@@ -187,9 +187,11 @@ class BallRenderer(private val simulation: BallSimulation) : GLSurfaceView.Rende
         return shader
     }
 
-    private companion object {
-        const val TAG = "BallRenderer"
-        const val CAMERA_DISTANCE = 7.0
-        const val BALL_FRACTION = 0.42
+    companion object {
+        private const val TAG = "BallRenderer"
+        private const val CAMERA_DISTANCE = 7.0
+
+        /** Ball radius as a fraction of the screen's narrow side; the ball overflows it, like holding the real thing up close. */
+        const val BALL_FRACTION = 0.66
     }
 }

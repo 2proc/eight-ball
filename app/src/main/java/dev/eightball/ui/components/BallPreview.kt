@@ -16,17 +16,27 @@ import dev.eightball.data.Ball
 import dev.eightball.render.FaceAtlas
 import kotlin.math.sqrt
 
-/** A flat, head-on picture of a ball's window, for lists and the editor. */
+/**
+ * A flat, head-on picture of a ball's window, for lists and the editor. [zoom] above 1 draws the
+ * ball bigger than the space it's given, like the main screen; the caller clips it.
+ */
 @Composable
 fun BallPreview(ball: Ball, modifier: Modifier = Modifier, text: String? = null) {
     BallPreview(ball.prismColor, ball.liquidColor, ball.textColor, modifier, text)
 }
 
 @Composable
-fun BallPreview(prismColor: Int, liquidColor: Int, textColor: Int, modifier: Modifier = Modifier, text: String? = null) {
+fun BallPreview(
+    prismColor: Int,
+    liquidColor: Int,
+    textColor: Int,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    zoom: Float = 1f,
+) {
     val paint = remember { FaceAtlas.textPaint() }
     Canvas(modifier.semantics { if (text != null) contentDescription = "Preview showing: $text" }) {
-        val r = size.minDimension / 2
+        val r = size.minDimension / 2 * zoom
         val c = center
         // Glossy black shell.
         drawCircle(
@@ -38,9 +48,10 @@ fun BallPreview(prismColor: Int, liquidColor: Int, textColor: Int, modifier: Mod
             radius = r,
             center = c,
         )
-        // Window and liquid.
-        val window = r * 0.72f
-        drawCircle(Color(0xFF020203), radius = window * 1.04f, center = c)
+        // Flat cut, then the inset window: half the ball's diameter, with a thin frame.
+        drawCircle(Color(0xFF16161A), radius = r * 0.56f, center = c)
+        drawCircle(Color(0xFF020203), radius = r * 0.5f, center = c)
+        val window = r * 0.47f
         val liquid = Color(liquidColor)
         drawCircle(
             Brush.radialGradient(listOf(liquid.lighten(0.25f), liquid, liquid.darken(0.5f)), center = c, radius = window),

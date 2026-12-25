@@ -104,7 +104,7 @@ class BallView(context: Context, seed: Long = System.nanoTime()) : GLSurfaceView
                 val (x, y) = lastTouch ?: (event.x to event.y)
                 lastTouch = event.x to event.y
                 // Trackball: moving the finger right turns the front of the ball right.
-                val radius = 0.42 * min(width, height)
+                val radius = BallRenderer.BALL_FRACTION * min(width, height)
                 val turn = Vec3((event.y - y).toDouble(), (event.x - x).toDouble(), 0.0) / radius
                 synchronized(simulation) { simulation.drag(turn) }
                 wake()

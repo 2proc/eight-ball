@@ -1,6 +1,7 @@
 package dev.eightball.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,13 +41,23 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -112,15 +124,20 @@ fun EditBallScreen(onBack: () -> Unit, onSaved: () -> Unit) {
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                BallPreview(
-                    prismColor = vm.prismColor,
-                    liquidColor = vm.liquidColor,
-                    textColor = textColorOn(vm.prismColor),
-                    text = vm.previewText,
-                    modifier = Modifier.size(220.dp),
-                )
-            }
+            // A close-up of an oversized ball, as on the main screen, so the answer is legible.
+            BallPreview(
+                prismColor = vm.prismColor,
+                liquidColor = vm.liquidColor,
+                textColor = textColorOn(vm.prismColor),
+                text = vm.previewText,
+                zoom = 1.7f,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            )
 
             OutlinedTextField(
                 value = vm.name,
@@ -154,14 +171,27 @@ private fun AnswersCard(vm: EditBallViewModel) {
         subtitle = "The die has 20 faces. With fewer answers, they repeat around it.",
         action = { AnswerPresetsButton(onPick = vm::useAnswers) },
     ) {
+        // One requester per row; rows are positional, so a freshly inserted row reuses its slot's.
+        val requesters = remember { mutableListOf<FocusRequester>() }
+        while (requesters.size < vm.answers.size) requesters += FocusRequester()
+        var focusIndex by remember { mutableStateOf<Int?>(null) }
+        LaunchedEffect(focusIndex) {
+            val index = focusIndex ?: return@LaunchedEffect
+            withFrameNanos { } // let the new row attach first
+            requesters.getOrNull(index)?.requestFocus()
+            focusIndex = null
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             vm.answers.forEachIndexed { index, answer ->
+                val onEnter: () -> Unit = { vm.answerAfter(index)?.let { focusIndex = it } }
                 OutlinedTextField(
                     value = answer,
                     onValueChange = { vm.setAnswer(index, it) },
                     placeholder = { Text("Answer ${index + 1}") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { onEnter() }),
                     trailingIcon = {
                         IconButton(onClick = { vm.removeAnswer(index) }) {
                             Icon(Icons.Outlined.Close, contentDescription = "Remove answer ${index + 1}")
@@ -169,11 +199,18 @@ private fun AnswersCard(vm: EditBallViewModel) {
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { if (it.isFocused) vm.previewIndex = index },
+                        .focusRequester(requesters[index])
+                        .onFocusChanged { if (it.isFocused) vm.previewIndex = index }
+                        // A hardware Enter key does the same as the keyboard's action key.
+                        .onPreviewKeyEvent {
+                            val enter = it.key == Key.Enter || it.key == Key.NumPadEnter
+                            if (enter && it.type == KeyEventType.KeyDown) onEnter()
+                            enter
+                        },
                 )
             }
             if (vm.answers.size < Ball.MAX_ANSWERS) {
-                OutlinedButton(onClick = vm::addAnswer) {
+                OutlinedButton(onClick = { vm.addAnswer()?.let { focusIndex = it } }) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
                     Text("Add answer")

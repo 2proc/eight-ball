@@ -72,10 +72,26 @@ class EditBallViewModel(private val container: AppContainer, savedState: SavedSt
         previewIndex = index
     }
 
-    fun addAnswer() {
-        if (answers.size >= Ball.MAX_ANSWERS) return
+    /** Adds a blank answer at the end and returns its index, or null when the die is full. */
+    fun addAnswer(): Int? {
+        if (answers.size >= Ball.MAX_ANSWERS) return null
         answers += ""
         previewIndex = answers.lastIndex
+        return answers.lastIndex
+    }
+
+    /**
+     * Enter in answer [index]: opens a blank answer right below it, like a list app, and returns
+     * the index to focus. Moves on to the next answer instead when this one is blank or the die
+     * is full; null when there's nowhere to go.
+     */
+    fun answerAfter(index: Int): Int? {
+        if (answers.size < Ball.MAX_ANSWERS && answers[index].isNotBlank()) {
+            answers.add(index + 1, "")
+            previewIndex = index + 1
+            return index + 1
+        }
+        return (index + 1).takeIf { it < answers.size }
     }
 
     fun removeAnswer(index: Int) {
