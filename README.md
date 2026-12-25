@@ -6,8 +6,8 @@ Built with Jetpack Compose and Material 3 with dynamic (Material You) color.
 
 - Opens straight onto the ball's window.
 - Shake the phone: the ball jostles on screen, the die tumbles back into the dark liquid, then
-  floats up and lays one face flat on the glass. That face is your answer. A haptic tick marks
-  the die hitting the glass and a confirm buzz marks it settling.
+  floats up and lays one face flat on the glass. That face is your answer. You feel a tick each
+  time a corner of the die comes down on the glass.
 - No shaking needed if you'd rather not: flick the ball with a finger (turn it over to see the 8
   on the back; the die sinks away from the window until you let go) or double-tap it. TalkBack
   gets a "Shake" action and reads the answer.
@@ -39,8 +39,9 @@ Built with Jetpack Compose and Material 3 with dynamic (Material You) color.
     the phone moves or twists.
   - The die is slightly lighter than the liquid, so in the ball's frame it's pushed along the
     phone's specific force (gravity's reaction plus whatever your hand adds), against drag.
-  - The liquid lags the ball's rotation and drags the die around with it; hard shakes add
-    turbulence that decays over half a second or so.
+  - The liquid lags the ball's rotation and drags the die around with it. Shaking churns it:
+    turbulence jostles the die and mixes it down into the chamber, out of sight, until the
+    liquid calms and the die floats back up.
   - The die collides with the chamber walls, window and back through impulses with friction at
     its 12 vertices, which is what makes it tumble and lay a face flat on the glass.
   - Two deliberate departures from a real ball: "up" leans toward the window so the die faces you

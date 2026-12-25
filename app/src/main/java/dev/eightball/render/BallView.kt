@@ -3,7 +3,6 @@ package dev.eightball.render
 import android.annotation.SuppressLint
 import android.content.Context
 import android.opengl.GLSurfaceView
-import android.os.Build
 import android.os.SystemClock
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
@@ -54,13 +53,9 @@ class BallView(context: Context, seed: Long = System.nanoTime()) : GLSurfaceView
                 renderMode = if (resting) RENDERMODE_WHEN_DIRTY else RENDERMODE_CONTINUOUSLY
             }
         }
-        simulation.onSettledChange = { face ->
-            post {
-                if (face != null) haptic(settled = true)
-                onSettledChange?.invoke(face)
-            }
-        }
-        simulation.onImpact = { strength -> post { if (strength > 0.3) haptic(settled = false) } }
+        simulation.onSettledChange = { face -> post { onSettledChange?.invoke(face) } }
+        // A tick each time a corner of the die comes down on the glass.
+        simulation.onWindowTouch = { strength -> post { tick(strength) } }
     }
 
     val settledFace: Int? get() = synchronized(simulation) { simulation.settledFace }
@@ -136,15 +131,10 @@ class BallView(context: Context, seed: Long = System.nanoTime()) : GLSurfaceView
         requestRender()
     }
 
-    private fun haptic(settled: Boolean) {
+    private fun tick(strength: Double) {
         val now = SystemClock.uptimeMillis()
-        if (!settled && now - lastHapticMillis < 90) return
+        if (now - lastHapticMillis < 30) return
         lastHapticMillis = now
-        val constant = when {
-            settled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> HapticFeedbackConstants.CONFIRM
-            settled -> HapticFeedbackConstants.VIRTUAL_KEY
-            else -> HapticFeedbackConstants.CLOCK_TICK
-        }
-        performHapticFeedback(constant)
+        performHapticFeedback(if (strength > 0.45) HapticFeedbackConstants.KEYBOARD_TAP else HapticFeedbackConstants.CLOCK_TICK)
     }
 }

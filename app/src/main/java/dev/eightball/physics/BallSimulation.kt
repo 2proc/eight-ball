@@ -82,15 +82,16 @@ class BallSimulation(seed: Long = System.nanoTime()) {
     private var dragSpin = Vec3.Zero // smoothed, carried on as momentum when released
 
     private var calmTime = 0.0
-    private var lastImpactTime = -1.0
+    private val touchingWindow = BooleanArray(12)
+    private var lastTouchTime = -1.0
     private var time = 0.0
 
     /** Face lying flat against the window, once the die has come to rest; null while it moves. */
     var settledFace: Int? = null
         private set
 
-    /** Called from [step] when the die strikes the chamber hard enough to feel, with a 0–1 strength. */
-    var onImpact: ((strength: Double) -> Unit)? = null
+    /** Called from [step] when a vertex of the die comes down on the window, with a 0–1 strength. */
+    var onWindowTouch: ((strength: Double) -> Unit)? = null
 
     /** Called from [step] when the die settles on a face, or with null when it is disturbed. */
     var onSettledChange: ((face: Int?) -> Unit)? = null
@@ -117,6 +118,9 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         ballSpin = input.angularVelocity
         settledFace = face
         calmTime = SETTLE_TIME
+        die.vertices.forEachIndexed { i, v ->
+            touchingWindow[i] = (diePosition + dieRotation.rotate(v)).z > WINDOW_Z - TOUCH_RELEASE
+        }
     }
 
     fun setInput(motion: MotionInput) {
@@ -231,8 +235,13 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         val hand = toBall(input.linearAcceleration) / STANDARD_GRAVITY * SHAKE_GAIN
         val liquidVelocity = liquidSpin cross diePosition
         val stir = sqrt(turbulence)
+        // Churning liquid mixes the die down into the chamber, overpowering its float toward the
+        // window until the shaking stops.
+        val churn = turbulence.coerceAtMost(1.0)
+        val churnDepth = WINDOW_Z - die.inradius - CHURN_DEPTH
 
-        val force = (up + hand) * BUOYANCY +
+        val force = up * (BUOYANCY * (1 - CHURN_LIFT_LOSS * churn)) + hand * BUOYANCY +
+            Vec3.Z * (-(diePosition.z - churnDepth) * CHURN_PULL * churn) +
             (liquidVelocity - dieVelocity) * LINEAR_DRAG +
             noiseForce * (TURBULENT_FORCE * stir)
         var torque = (liquidSpin - dieSpin) * (ANGULAR_DRAG * inertia) +
@@ -266,30 +275,47 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         val screenUp = ballRotation.inverseRotate(Vec3.Y)
         val error = atan2(textUp.x * screenUp.y - textUp.y * screenUp.x, textUp.x * screenUp.x + textUp.y * screenUp.y)
         val upright = Vec3.Z * (error * READING_STIFFNESS - dieSpin.z * READING_DAMPING)
-        val flush = (normal cross Vec3.Z) * SETTLING_STIFFNESS
+        val tiltSpin = dieSpin - Vec3.Z * dieSpin.z
+        val flush = (normal cross Vec3.Z) * SETTLING_STIFFNESS - tiltSpin * SETTLING_DAMPING
         return (upright + flush) * (weight * inertia)
     }
 
     private fun resolveContacts() {
-        for (local in die.vertices) {
+        die.vertices.forEachIndexed { i, local ->
             val arm = dieRotation.rotate(local)
             val p = diePosition + arm
             val radial = sqrt(p.x * p.x + p.y * p.y)
             if (radial > CHAMBER_RADIUS) {
                 contact(arm, Vec3(-p.x / radial, -p.y / radial, 0.0), radial - CHAMBER_RADIUS, WALL_FRICTION)
             }
-            // A film of liquid keeps the die sliding easily on the glass.
-            if (p.z > WINDOW_Z) contact(arm, -Vec3.Z, p.z - WINDOW_Z, WINDOW_FRICTION)
+            if (p.z > WINDOW_Z) {
+                // A film of liquid keeps the die sliding easily on the glass.
+                val speed = contact(arm, -Vec3.Z, p.z - WINDOW_Z, WINDOW_FRICTION)
+                if (!touchingWindow[i] && speed > TOUCH_SPEED) {
+                    touchingWindow[i] = true
+                    if (time - lastTouchTime > TOUCH_INTERVAL) {
+                        lastTouchTime = time
+                        onWindowTouch?.invoke(((speed - TOUCH_SPEED) / 1.2).coerceIn(0.0, 1.0))
+                    }
+                }
+            } else if (p.z < WINDOW_Z - TOUCH_RELEASE) {
+                // Only a vertex that has properly left the glass can tick again, so resting
+                // contact doesn't buzz.
+                touchingWindow[i] = false
+            }
             if (p.z < BACK_Z) contact(arm, Vec3.Z, BACK_Z - p.z, WALL_FRICTION)
         }
     }
 
-    /** Impulse response at a vertex [arm] from the die centre, pushed along inward [normal]. */
-    private fun contact(arm: Vec3, normal: Vec3, penetration: Double, friction: Double) {
+    /**
+     * Impulse response at a vertex [arm] from the die centre, pushed along inward [normal].
+     * Returns the speed at which the vertex was approaching the surface.
+     */
+    private fun contact(arm: Vec3, normal: Vec3, penetration: Double, friction: Double): Double {
         diePosition += normal * (penetration * 0.9)
         val velocity = dieVelocity + (dieSpin cross arm)
         val approach = velocity dot normal
-        if (approach >= 0) return
+        if (approach >= 0) return 0.0
 
         val armCrossN = arm cross normal
         val restitution = if (approach < -0.4) RESTITUTION else 0.0
@@ -308,11 +334,7 @@ class BallSimulation(seed: Long = System.nanoTime()) {
             dieVelocity -= t * jt
             dieSpin -= armCrossT * (jt / inertia)
         }
-
-        if (approach < -IMPACT_THRESHOLD && time - lastImpactTime > 0.08) {
-            lastImpactTime = time
-            onImpact?.invoke(((-approach - IMPACT_THRESHOLD) / 1.5).coerceIn(0.15, 1.0))
-        }
+        return -approach
     }
 
     private fun updateSettled(dt: Double) {
@@ -367,7 +389,7 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         const val DIE_RADIUS = 0.66
         const val CHAMBER_RADIUS = 0.78
         const val WINDOW_Z = 0.54
-        const val BACK_Z = -0.85
+        const val BACK_Z = -1.1
 
         const val STEP = 1.0 / 240
         private const val MAX_FRAME_TIME = 0.05
@@ -394,14 +416,20 @@ class BallSimulation(seed: Long = System.nanoTime()) {
         private const val TURBULENCE_MAX = 3.0
         private const val TURBULENT_FORCE = 10.0
         private const val TURBULENT_TORQUE = 45.0
+        private const val CHURN_DEPTH = 0.35
+        private const val CHURN_PULL = 25.0
+        private const val CHURN_LIFT_LOSS = 0.85
         private const val NOISE_CORRELATION = 0.08
         private const val READING_STIFFNESS = 60.0
         private const val READING_DAMPING = 12.0
-        private const val SETTLING_STIFFNESS = 30.0
+        private const val SETTLING_STIFFNESS = 80.0
+        private const val SETTLING_DAMPING = 8.0
         private const val RESTITUTION = 0.4
         private const val WALL_FRICTION = 0.3
         private const val WINDOW_FRICTION = 0.1
-        private const val IMPACT_THRESHOLD = 0.35
+        private const val TOUCH_SPEED = 0.05
+        private const val TOUCH_RELEASE = 0.01
+        private const val TOUCH_INTERVAL = 0.03
         private const val SETTLE_TIME = 0.25
 
         private const val LIGHT_SMOOTHING = 0.06
