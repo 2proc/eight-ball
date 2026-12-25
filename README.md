@@ -2,7 +2,7 @@
 
 # 8 Ball
 
-Ask a question, shake your phone, get an answer. A 3D fortune ball for Android.
+Ask a question, shake your phone, get an answer. A skeuomorphic decision engine for Android.
 
 [![Release](https://img.shields.io/github/v/release/2proc/eight-ball?style=flat-square)](https://github.com/2proc/eight-ball/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/2proc/eight-ball/ci.yml?branch=main&style=flat-square&label=build)](https://github.com/2proc/eight-ball/actions/workflows/ci.yml)
