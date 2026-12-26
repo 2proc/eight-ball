@@ -139,4 +139,8 @@ around such pushes (`gh workflow disable Release`).
 
 ## Git
 
-Commit as the repo's configured account (2proc) with no co-author trailers.
+Commit as the repo's configured account (2proc) with no co-author trailers. Messages follow
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary` in the
+imperative, lower case, e.g. `feat(physics): …`, `fix(render): …`, `docs(fastlane): …`,
+`ci: …`, `chore: …`. Scopes in use: `balls`, `editor`, `physics`, `render`, `release`,
+`readme`, `fastlane`. Mark a release commit with the version in brackets, e.g. `(1.2.0)`.
